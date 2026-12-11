@@ -3,15 +3,16 @@
 apiVersion: broadbandhub.io/v1alpha1
 kind: Application
 metadata:
-  name: app
-  displayName: App
+  name: portal
+  displayName: Portal
   license: Apache-2.0
-  description: A heartbeat. Replace with one sentence saying what the app does.
+  description: A sample read-only status page for the subscriber, served from the gateway and read from its data model.
 spec:
   capability:
     category: example
+    observationPoint: gateway
     settings: environment
-    output: [stdout-json, http-post]
+    output: [http-page, http-json]
   implementations:
     - execution: container
       language: rust
@@ -26,9 +27,8 @@ spec:
   requires:
     # required: the app does nothing useful without it.
     # optional: one feature is unavailable without it, named in "without".
-    - feature: network
+    - feature: lan-listen
+      level: required
+    - feature: usp-broker-agent-socket
       level: optional
-      without: Nothing is delivered to a collector.
-    - feature: wan-egress-http
-      level: optional
-      without: Nothing is delivered to a collector.
+      without: The page is served and says the gateway's data model cannot be read.
