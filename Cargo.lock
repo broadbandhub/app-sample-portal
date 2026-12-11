@@ -3,5 +3,13 @@
 version = 4
 
 [[package]]
-name = "app"
+name = "portal"
 version = "0.0.0"
+dependencies = [
+ "usp",
+]
+
+[[package]]
+name = "usp"
+version = "0.1.0"
+source = "git+https://github.com/broadbandhub/usp?tag=v0.1.0#f1523190a2acfb2ae0460a64ba3e981fa9739083"

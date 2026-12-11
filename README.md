@@ -1,130 +1,174 @@
-# app-template
+# app-sample-portal
 
-A starting point for an app that runs on a broadband gateway.
+A sample app from [broadbandhub](https://github.com/broadbandhub): a
+read-only status page for the subscriber, served from the gateway.
 
-It holds everything around the app and almost no app: a static build
-for three architectures, an image that contains only the binary, a size
-budget that CI enforces, signed releases, a manifest, and a procedure
-for proving an install on real gateway firmware. The code is a
-heartbeat of about a hundred lines, there so that all of that can be
-seen working before the first line of a real app is written.
+It shows the gateway's model, software version and uptime, its
+interfaces and their addresses, the devices on the home network, and the
+Wi-Fi networks. It reads all of that from the gateway's own data model
+through the USP Broker, as a client, using standard TR-181 paths, so
+the same build shows the same page on any gateway that lets it.
 
-[app-sample-probe](https://github.com/broadbandhub/app-sample-probe) is an app built from
-this template.
+It is a sample of two things: an app that serves the home network
+instead of reporting to the ISP, and an app that reads the gateway's
+data model instead of adding to it. It is built from the
+[broadbandhub app template](https://github.com/broadbandhub/app-template)
+on the [usp](https://github.com/broadbandhub/usp) library.
 
-## The space an app gets
+## It cannot change anything
 
-A gateway is a networking appliance with a little room left over. Plan
-for an app container of about 16 MB of memory and a few megabytes of
-disk for everything in it; some gateways give no more. The gateway's
-total memory is not the number that matters.
+The page is read-only by construction, not by configuration:
 
-The heartbeat, measured, is the floor an app starts from:
+- The server answers `GET` on three paths: `/`, `/status.json` and
+  `/style.css`. Any other method is refused with 405 and any other
+  path with 404. Queries are ignored.
+- The only USP request the app makes is a Get. There is no code in it
+  that sends a Set, an Add, a Delete or an Operate.
+- Nothing is written to storage.
 
-| | |
-|---|---|
-| Binary, armv7 | 364 KB |
-| Binary, aarch64 | 351 KB |
-| Binary, x86_64 and the image | 380 KB |
-| Resident memory, running on prplOS 5.2.1 | 344 KB |
-| Processes and threads | 1 |
-| Writes to storage | none |
+A page that manages the gateway is a different app with a different
+risk, and this is not the start of one.
 
-Three choices keep an app near it:
+## What it is careful about
 
-- **One static binary in an empty image.** No shell, no libc, no base
-  layer. What the image holds is what the gateway stores and loads.
-- **No TLS library.** One is about a megabyte. The heartbeat reports
-  over plain HTTP; add TLS when the app needs it and state what it
-  cost.
-- **Bounded everything.** A fixed number of sockets and buffers, totals
-  and not samples, nothing kept that grows.
+A web server on a gateway is reachable by everything on the home
+network, and some of what it shows was typed by strangers: a device
+names itself, and a neighbour names their SSID.
 
-## Run it
+- Every value is escaped for HTML and for JSON, and clipped to 128
+  characters. Tables are clipped to 256 rows.
+- The page has no script. The response forbids scripts, frames and
+  other origins with a Content-Security-Policy.
+- A request's head is read up to 4 KB within 3 seconds, one connection
+  at a time. A slow client costs its timeout and nothing more.
+- The gateway is read at most once a refresh period, however many
+  people are looking.
+- A password can be set. It is checked on every path.
 
-```bash
-cargo run -- --once
-APP_INTERVAL_SECONDS=5 APP_COLLECTOR_URL=http://collector.example/reports cargo run
-```
+Two things it does not do. It serves plain HTTP, since a TLS library
+is about a megabyte and a gateway has no certificate a browser trusts,
+so the password and the page cross the home network in the clear. And
+it shows device names and addresses to anyone who can reach it, which
+with no password is everyone on that network.
 
-Settings are environment variables, because that is the one channel
-every software module runtime gives an app at install.
+## Settings
+
+Environment variables, set at install.
 
 | Variable | Sets | Default |
 |---|---|---|
-| `APP_INTERVAL_SECONDS` | Time between heartbeats | 60 |
-| `APP_COLLECTOR_URL` | `http://` URL each heartbeat is posted to | none |
+| `PORTAL_PORT` | Port to listen on | 8080 |
+| `PORTAL_TITLE` | The page's title | `My connection` |
+| `PORTAL_PASSWORD` | A password for HTTP Basic. Any user name is accepted. Unset, the page is open | none |
+| `PORTAL_REFRESH_SECONDS` | How long a reading is kept, and how often the page reloads, 5 to 3600 | 15 |
+| `PORTAL_USP_SOCKET` | The Broker's socket for clients | `/var/run/usp/broker_agent_path`, then `/run/usp/broker_agent_path` |
 
-Each heartbeat is one line on stdout and, with a collector, one POST:
+## What it reads
+
+| Section | Paths |
+|---|---|
+| Gateway | `Device.DeviceInfo.` `Manufacturer`, `ModelName`, `SoftwareVersion`, `UpTime` |
+| Interfaces | `Device.IP.Interface.*.` `Name`, `Status`, `IPv4Address.*.IPAddress` |
+| Devices | `Device.Hosts.Host.*.` `HostName`, `IPAddress`, `Active` |
+| Wi-Fi networks | `Device.WiFi.SSID.*.` `SSID`, `Status` |
+
+Interfaces with no name and the loopback are left out, and a network
+on two bands is shown once. A section the gateway refuses or does not
+have says so on the page and is `null` in the JSON. It is not shown
+as empty.
+
+`/status.json`, from a prplOS gateway:
 
 ```json
-{"app":"app","version":"0.0.0","time":1796938963,"count":1}
+{"gateway":{"Manufacturer":"qemu-standard-pc-q35-ich9-2009","Model":"QEMU Standard PC (Q35 + ICH9, 2009)","Software version":"5.2.1","Uptime":"719"},"interfaces":[{"name":"eth1","status":"Up","addresses":["10.0.1.10"]},{"name":"br-lan","status":"Up","addresses":["192.168.1.1"]}],"devices":[{"name":"PC-ID-40c4b272","address":"","active":false}],"wifi":[{"name":"prplOS","status":"Down"},{"name":"prplOS-guest","status":"Down"}]}
 ```
 
-On a gateway stdout usually goes nowhere, so the POST is the only sign
-of life anyone outside can see. An app needs one.
+Where the Broker's socket for clients is not in the container, the app
+still serves, and says: "The gateway's data model cannot be read from
+here."
 
-## Start an app from it
+## Install
 
-Use this repository as a template, then:
+The app needs the Broker's sockets in its container and a network the
+home's devices can reach it on.
 
-1. Rename `app`: the package in `Cargo.toml`, the binary in
-   `Dockerfile` and `.github/workflows/release-please.yml`, and the
-   name in `app.yaml`.
-2. Replace `src/main.rs` with the app. `src/report.rs`, the HTTP POST,
-   is worth keeping. Keep the settings in the environment, and report
-   what the container could not do instead of failing quietly.
-3. Set the app's size budget in `app.yaml` and
-   `.github/workflows/ci.yml`. Raise it deliberately, with the reason.
-4. Run the procedure in [docs/testing.md](docs/testing.md) and keep
-   what it showed.
+On prplOS:
 
-Name the repository for what it is. In the broadbandhub organisation a
-sample app is `app-sample-<name>` and a maintained app is
-`app-<name>`; `app-template` is this repository and no app takes that
-name. The image is published under the repository's name, so the two
-never differ. Repositories elsewhere are named as their owners like.
+```
+Device.SoftwareModules.InstallDU(
+  URL="docker://ghcr.io/broadbandhub/app-sample-portal:<version>",
+  UUID="<a version 5 UUID>",
+  ExecutionEnvRef="generic",
+  HostObject=[{Source="/var/run/usp", Destination="/run/usp", Options="type=mount,bind,create=dir"}],
+  NetworkConfig={AccessInterfaces=[{Reference="Lan"}]},
+  EnvVariable=[{Key="PORTAL_PASSWORD",Value="<password>"}])
+```
 
-`app.yaml` says what the app is, what it ships and what it needs from a
-gateway. Each requirement is marked required or optional, with what the
-app does without it.
+The container gets an address on the gateway's container bridge. The
+page answered the gateway itself there. Whether a device on the home
+network reaches it is the gateway's firewall's decision, and has not
+been tested: the install command also takes a `PortForwarding` list for
+this.
 
-[docs/gateways.md](docs/gateways.md) is what a gateway gives an app and
-what it withholds without saying so. Read it before the first install:
-on each firmware it describes, a mistake can end with the app reported
-as running and doing nothing.
+The app does not need `Wan`, and should not be given it.
+
+## Footprint
+
+| | |
+|---|---|
+| Binary, armv7 | 406 KB |
+| Binary, aarch64 | 396 KB |
+| Binary, x86_64 and the image | 432 KB |
+| Resident memory, running on prplOS 5.2.1 | 340 KB |
+| Threads | 1 |
+| Writes to storage | none |
+
+CI fails a binary over 1 MB.
+
+## Where it has run
+
+`compatibility.yaml` holds the records, both emulated in the
+[cpe-labs](https://github.com/ispx-limited/cpe-labs) harnesses.
+
+- **prplOS 5.2.1:** every section of the page filled from the gateway's
+  data model. Password, 405 and uninstall behaved as described.
+- **OpenWrt 24.10.8 with the iopsys stack:** the page is served, on the
+  LAN bridge, and says the data model cannot be read. That build gives
+  apps the Broker's socket for Services only, and its data model has no
+  `Device.Hosts.`.
+
+On neither was the page fetched by a device on the home network: the
+harnesses have none.
+
+## What reading the data model means
+
+On prplOS 5.2.1 a process holding the Broker's client socket was not
+asked who it was, and could read everything asked of it here. The same
+socket accepted writes from another tool. A gateway that mounts that
+socket into an app's container is trusting the app with its data model,
+whatever the app says about itself. This one only reads, and that is a
+property of its code, not something the gateway enforced.
+
+## Build
+
+```bash
+cargo run -- --once                         # one reading as JSON, then exit
+docker build --target binaries -o out .     # static binaries per architecture
+```
 
 ## Releases
 
-Merging the Release PR tags the version and publishes, from the release
-workflow: static binaries for armv7, aarch64 and x86_64 with
-`SHA256SUMS` and a build provenance attestation each, and an image for
-the same three architectures at `ghcr.io/<owner>/<repo>:<version>`,
-signed with cosign's keyless signing. `image.txt` on the release gives
-the image by digest.
-
-Two settings belong to the repository's owner:
-
-- The Release PR is opened by the workflow. Allow it under Settings,
-  Actions, General, "Allow GitHub Actions to create and approve pull
-  requests", for the organisation and the repository. Without it the
-  release workflow fails on its first run.
-- A new package on `ghcr.io` starts private. Make it public in the
-  package's settings after the first release.
-
-No gateway we know of checks a signature at install. The signatures are
-for whoever serves the package to the gateway to check first.
-
-This repository publishes no releases of its own; its release workflow
-is switched off here and runs in the repositories made from it.
+Each release publishes static binaries for armv7, aarch64 and x86_64
+with `SHA256SUMS` and a build provenance attestation each, and an image
+for the same architectures at
+`ghcr.io/broadbandhub/app-sample-portal:<version>`, signed with cosign's
+keyless signing. `image.txt` on the release gives the image by digest.
 
 ## Limitations
 
-- `http://` collectors only, and no credentials.
-- Settings are read at start. Changing one is a reinstall or a restart.
-- The heartbeat has run on prplOS 5.2.1 (x86-64, emulated). The gateway
-  notes also cover OpenWrt and RDK-B, from runs of
-  [app-sample-probe](https://github.com/broadbandhub/app-sample-probe). Nothing here says
-  anything runs on other firmware, or on hardware.
-- No package for RDK-B is built: it takes an OCI bundle tar, not an
-  image.
+- Plain HTTP, and the password is HTTP Basic.
+- IPv4 addresses only, and no WAN section: nothing in the standard
+  paths read here says which interface is the WAN.
+- One connection at a time.
+- English only.
+- Not run through a reboot, on RDK-B, or on hardware.

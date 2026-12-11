@@ -1,0 +1,62 @@
+# Where portal has been run, one record per firmware build.
+# The broadbandhub catalogue reads this file from the default branch.
+apiVersion: broadbandhub.io/v1alpha1
+kind: CompatibilityRecords
+records:
+  - appVersion: 0.1.0
+    date: 2026-12-11
+    firmware:
+      name: prplOS
+      version: 5.2.1
+      build: r0+32319-24d86c7a82
+      architecture: x86-64
+      target: emulated
+    executionEnvironment: generic (lxc:5.0.3)
+    evidence:
+      tier: reproduced
+      harness: https://github.com/ispx-limited/cpe-labs
+      procedure: https://github.com/broadbandhub/app-template/blob/main/docs/testing.md
+    result: partial
+    measured:
+      # Resident memory, read to the nearest kilobyte.
+      memoryBytes: 340000
+    checks:
+      - name: install
+        result: pass
+        note: Installed by InstallDU(), with HostObject for the Broker's sockets and NetworkConfig Lan.
+      - name: usp-broker-agent-socket
+        result: pass
+        note: Read the gateway's device details, interfaces, hosts and Wi-Fi networks as a USP client.
+      - name: http-page
+        result: pass
+        note: The page and its JSON were served to the gateway itself. A POST was refused with 405, and a missing or wrong password with 401.
+      - name: lan-listen
+        result: unavailable
+        note: The harness has no LAN client. Whether a device on the home network reaches the container's bridge was not tested.
+      - name: uninstall
+        result: pass
+        note: The page stopped answering.
+  - appVersion: 0.1.0
+    date: 2026-12-11
+    firmware:
+      name: OpenWrt
+      version: 24.10.8
+      build: r29233-443ec4032a
+      architecture: x86-64
+      target: emulated
+    executionEnvironment: oci (swmodd, crun), iopsys TR-181 stack
+    evidence:
+      tier: reproduced
+      harness: https://github.com/ispx-limited/cpe-labs
+      procedure: https://github.com/broadbandhub/app-template/blob/main/docs/testing.md
+    result: partial
+    checks:
+      - name: install
+        result: pass
+        note: Installed by InstallDU(). The container is on the LAN bridge with a lease from the gateway.
+      - name: http-page
+        result: pass
+        note: The page and its JSON were served to the gateway itself, on the LAN bridge.
+      - name: usp-broker-agent-socket
+        result: unavailable
+        note: This build offers apps the Broker's socket for Services only. The page said the data model cannot be read.
