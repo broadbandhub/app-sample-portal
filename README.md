@@ -77,7 +77,7 @@ on two bands is shown once. A section the gateway refuses or does not
 have says so on the page and is `null` in the JSON. It is not shown
 as empty.
 
-`/status.json`, from a prplOS gateway:
+`/status.json`, from a prplOS gateway, shortened:
 
 ```json
 {"gateway":{"Manufacturer":"qemu-standard-pc-q35-ich9-2009","Model":"QEMU Standard PC (Q35 + ICH9, 2009)","Software version":"5.2.1","Uptime":"719"},"interfaces":[{"name":"eth1","status":"Up","addresses":["10.0.1.10"]},{"name":"br-lan","status":"Up","addresses":["192.168.1.1"]}],"devices":[{"name":"PC-ID-40c4b272","address":"","active":false}],"wifi":[{"name":"prplOS","status":"Down"},{"name":"prplOS-guest","status":"Down"}]}
