@@ -7,7 +7,7 @@ description = "A sample app for broadband gateways: a read-only status page for 
 publish = false
 
 [dependencies]
-usp = { git = "https://github.com/broadbandhub/usp", tag = "v0.1.0" }
+usp = { git = "https://github.com/cpecontainers/usp", tag = "v0.1.0" }
 
 # Size first. A gateway's app container can be as small as a few megabytes
 # of disk and memory for everything in it.
