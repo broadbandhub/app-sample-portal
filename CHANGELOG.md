@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/broadbandhub/app-sample-portal/compare/v0.1.0...v0.1.1) (2026-12-12)
+
+
+### Fixed
+
+* tag each architecture's image by itself, for pullers that cannot read an index ([#4](https://github.com/broadbandhub/app-sample-portal/issues/4)) ([173c023](https://github.com/broadbandhub/app-sample-portal/commit/173c023a522346612f0b321a2af8ef30b8ab404a))
+
 ## 0.1.0 (2026-12-11)
 
 
