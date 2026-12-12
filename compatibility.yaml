@@ -60,3 +60,27 @@ records:
       - name: usp-broker-agent-socket
         result: unavailable
         note: This build offers apps the Broker's socket for Services only. The page said the data model cannot be read.
+  - appVersion: 0.2.0
+    date: 2026-12-12
+    firmware:
+      name: prplOS
+      version: 5.2.1
+      build: r0+32319-24d86c7a82
+      architecture: x86-64
+      target: emulated
+    executionEnvironment: generic (lxc:5.0.3)
+    evidence:
+      tier: reproduced
+      harness: https://github.com/ispx-limited/cpe-labs
+      procedure: https://github.com/cpecontainers/app-template/blob/main/docs/testing.md
+    result: pass
+    checks:
+      - name: install
+        result: pass
+        note: Installed by InstallDU() straight from ghcr.io by its amd64 tag, with HostObject for the Broker's sockets and NetworkConfig Lan.
+      - name: usp-broker-agent-socket
+        result: pass
+        note: The page showed the gateway, its interfaces, the device in the home and the Wi-Fi networks.
+      - name: lan-listen
+        result: pass
+        note: A device on the gateway's LAN fetched the page at the container's address, and with PortForwarding at the gateway's own address.

@@ -100,7 +100,8 @@ Device.SoftwareModules.InstallDU(
   UUID="<a version 5 UUID>",
   ExecutionEnvRef="generic",
   HostObject=[{Source="/var/run/usp", Destination="/run/usp", Options="type=mount,bind,create=dir"}],
-  NetworkConfig={AccessInterfaces=[{Reference="Lan"}]},
+  NetworkConfig={AccessInterfaces=[{Reference="Lan"}],
+                 PortForwarding=[{Interface="Lan",ExternalPort=8080,InternalPort=8080,Protocol="TCP"}]},
   EnvVariable=[{Key="PORTAL_PASSWORD",Value="<password>"}])
 ```
 
@@ -109,11 +110,12 @@ The tag names the gateway's architecture. A release's plain tag,
 pull; `<version>-amd64`, `<version>-arm64` and `<version>-armv7` each
 name one architecture's image by itself.
 
-The container gets an address on the gateway's container bridge. The
-page answered the gateway itself there. Whether a device on the home
-network reaches it is the gateway's firewall's decision, and has not
-been tested: the install command also takes a `PortForwarding` list for
-this.
+The container gets an address on the gateway's container bridge, and
+on prplOS 5.2.1 a device on the home network reached the page there.
+That address can change at every install. The `PortForwarding` entry
+above also puts the page on the gateway's own LAN address, port 8080,
+which is the one to give people: on prplOS a device in the home reached
+it there. TR-181 2.22 names the same thing `PortMapping`.
 
 The app does not need `Wan`, and should not be given it.
 
@@ -142,8 +144,9 @@ CI fails a binary over 1 MB.
   apps the Broker's socket for Services only, and its data model has no
   `Device.Hosts.`.
 
-On neither was the page fetched by a device on the home network: the
-harnesses have none.
+On prplOS the page was also fetched by a device on the home network,
+the cpe-labs harness's `HOME_DEVICE`: at the container's address, and
+with a port forwarding at the gateway's.
 
 ## What reading the data model means
 
