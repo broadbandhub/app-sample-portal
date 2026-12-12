@@ -1,6 +1,6 @@
 # app-sample-portal
 
-A sample app from [broadbandhub](https://github.com/broadbandhub): a
+A sample app from [cpecontainers](https://github.com/cpecontainers): a
 read-only status page for the subscriber, served from the gateway.
 
 It shows the gateway's model, software version and uptime, its
@@ -12,8 +12,8 @@ the same build shows the same page on any gateway that lets it.
 It is a sample of two things: an app that serves the home network
 instead of reporting to the ISP, and an app that reads the gateway's
 data model instead of adding to it. It is built from the
-[broadbandhub app template](https://github.com/broadbandhub/app-template)
-on the [usp](https://github.com/broadbandhub/usp) library.
+[cpecontainers app template](https://github.com/cpecontainers/app-template)
+on the [usp](https://github.com/cpecontainers/usp) library.
 
 ## It cannot change anything
 
@@ -96,7 +96,7 @@ On prplOS:
 
 ```
 Device.SoftwareModules.InstallDU(
-  URL="docker://ghcr.io/broadbandhub/app-sample-portal:<version>-amd64",
+  URL="docker://ghcr.io/cpecontainers/app-sample-portal:<version>-amd64",
   UUID="<a version 5 UUID>",
   ExecutionEnvRef="generic",
   HostObject=[{Source="/var/run/usp", Destination="/run/usp", Options="type=mount,bind,create=dir"}],
@@ -166,7 +166,7 @@ docker build --target binaries -o out .     # static binaries per architecture
 Each release publishes static binaries for armv7, aarch64 and x86_64
 with `SHA256SUMS` and a build provenance attestation each, and an image
 for the same architectures at
-`ghcr.io/broadbandhub/app-sample-portal:<version>`, signed with cosign's
+`ghcr.io/cpecontainers/app-sample-portal:<version>`, signed with cosign's
 keyless signing. `image.txt` on the release gives the image by digest.
 
 Each architecture's image is also tagged by itself, `<version>-amd64`,
@@ -176,6 +176,9 @@ the release lists them by digest, and each is signed.
 
 ## Limitations
 
+- Releases before 0.2.0 were signed when the organisation was named
+  broadbandhub. To verify one, give
+  `https://github.com/broadbandhub/app-sample-portal/` as the certificate identity.
 - Plain HTTP, and the password is HTTP Basic.
 - IPv4 addresses only, and no WAN section: nothing in the standard
   paths read here says which interface is the WAN.
