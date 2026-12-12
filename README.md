@@ -96,7 +96,7 @@ On prplOS:
 
 ```
 Device.SoftwareModules.InstallDU(
-  URL="docker://<registry>/app-sample-portal:<version>",
+  URL="docker://ghcr.io/broadbandhub/app-sample-portal:<version>-amd64",
   UUID="<a version 5 UUID>",
   ExecutionEnvRef="generic",
   HostObject=[{Source="/var/run/usp", Destination="/run/usp", Options="type=mount,bind,create=dir"}],
@@ -104,16 +104,10 @@ Device.SoftwareModules.InstallDU(
   EnvVariable=[{Key="PORTAL_PASSWORD",Value="<password>"}])
 ```
 
-prplOS 5.2.1 could not pull this image from `ghcr.io`: its puller was
-answered 404 for the manifest, by tag and by digest, where a client that
-accepts a multi-architecture index is answered. Copy the image for the
-gateway's architecture to a registry the gateway can read and install
-from there, as above:
-
-```bash
-skopeo copy --override-os linux --override-arch amd64 \
-  docker://ghcr.io/broadbandhub/app-sample-portal:<version> docker://<registry>/app-sample-portal:<version>
-```
+The tag names the gateway's architecture. A release's plain tag,
+`<version>`, is a multi-architecture image, which prplOS 5.2.1 cannot
+pull; `<version>-amd64`, `<version>-arm64` and `<version>-armv7` each
+name one architecture's image by itself.
 
 The container gets an address on the gateway's container bridge. The
 page answered the gateway itself there. Whether a device on the home
@@ -174,6 +168,11 @@ with `SHA256SUMS` and a build provenance attestation each, and an image
 for the same architectures at
 `ghcr.io/broadbandhub/app-sample-portal:<version>`, signed with cosign's
 keyless signing. `image.txt` on the release gives the image by digest.
+
+Each architecture's image is also tagged by itself, `<version>-amd64`,
+`<version>-arm64` and `<version>-armv7`, for gateways whose puller
+cannot read a multi-architecture image. `images-by-architecture.txt` on
+the release lists them by digest, and each is signed.
 
 ## Limitations
 
